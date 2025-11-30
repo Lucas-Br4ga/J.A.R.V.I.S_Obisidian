@@ -7,7 +7,6 @@ from langchain_core.prompts import PromptTemplate
 from langchain_core.runnables import RunnableLambda
 from langchain_core.output_parsers import StrOutputParser
 
-#  Carregar variáveis do .env
 with open(".env") as f:
     for line in f:
         if line.strip() and not line.startswith("#"):
@@ -18,7 +17,6 @@ OLLAMA_SERVER_URL = os.getenv("OLLAMA_SERVER_URL")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL")
 FOLDER_OBSIDIAN = os.getenv("FOLDER_OBSIDIAN")
 
-# Inicializar LLM e Embeddings
 @st.cache_resource
 def load_llm_and_vectorstore():
     llm = ChatOllama(base_url=OLLAMA_SERVER_URL, model=OLLAMA_MODEL)
@@ -35,12 +33,10 @@ def load_llm_and_vectorstore():
 
 llm, vectorstore, num_docs = load_llm_and_vectorstore()
 
-# Função de recuperação de contexto
 def retrieve_info(query: str):
     similar_response = vectorstore.similarity_search(query, k=3)
     return "\n\n".join(doc.page_content for doc in similar_response)
 
-# Template do prompt 
 template = """
 Você é o **J.A.R.V.I.S.**, um assistente de IA criado para auxiliar Lucas — um estudante de Análise e Desenvolvimento de Sistemas — a compreender e explorar suas anotações do Obsidian.
 
@@ -69,7 +65,6 @@ prompt = PromptTemplate(
     template=template,
 )
 
-# Criar a cadeia (LCEL)
 chain = (
     RunnableLambda(lambda question: {"context": retrieve_info(question), "question": question})
     | prompt
@@ -77,27 +72,22 @@ chain = (
     | StrOutputParser()
 )
 
-#  Interface Streamlit
 st.set_page_config(page_title="J.A.R.V.I.S.", layout="wide")
 
 st.title("J.A.R.V.I.S.")
 st.markdown("### Seu assistente pessoal de estudos e tecnologia")
 st.caption(f"Baseado em {num_docs} documentos do Obsidian de Lucas.")
 
-# Inicializar histórico
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
 
-# Caixa de entrada do usuário
 user_input = st.chat_input("Fale com o J.A.R.V.I.S...")
 
-# Quando o usuário envia uma pergunta
 if user_input:
     with st.spinner("Processando..."):
         resposta = chain.invoke(user_input)
         st.session_state.chat_history.append({"user": user_input, "jarvis": resposta})
 
-#  Exibir histórico de conversas
 st.markdown("---")
 st.markdown("### Histórico da Conversa")
 
